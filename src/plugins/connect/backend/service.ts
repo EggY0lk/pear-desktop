@@ -100,14 +100,6 @@ export const backend = createBackend<
     const dgramSocket = createDgramSocket('udp4');
     this.dgramSocket = dgramSocket;
 
-    dgramSocket.on('listening', () => {
-      try {
-        dgramSocket.setBroadcast(true);
-      } catch {
-        // broadcast permission not available; announce may still work on some LANs
-      }
-    });
-
     const announce = () => {
       const payload = JSON.stringify({
         type: 'connect-announce',
@@ -124,9 +116,17 @@ export const backend = createBackend<
       }
     };
 
-    announce();
-    this.announceTimer = setInterval(announce, ANNOUNCE_INTERVAL_MS);
+    dgramSocket.on('listening', () => {
+      try {
+        dgramSocket.setBroadcast(true);
+      } catch {
+        // broadcast permission not available; announce may still work on some LANs
+      }
+      announce(); // socket is bound now; send() won't implicitly bind
+    });
+
     dgramSocket.bind(0);
+    this.announceTimer = setInterval(announce, ANNOUNCE_INTERVAL_MS);
 
     // --- WebSocket server ---
     const httpServer = createHttpServer();
