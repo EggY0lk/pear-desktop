@@ -290,66 +290,82 @@ export const backend = createBackend<
         try {
           switch (msg.type) {
             case 'play':
+              console.log('[connect] executing play');
               controls.play();
               break;
             case 'pause':
+              console.log('[connect] executing pause');
               controls.pause();
               break;
             case 'toggle-play':
+              console.log('[connect] executing toggle-play');
               controls.playPause();
               break;
             case 'next':
+              console.log('[connect] executing next');
               controls.next();
               break;
             case 'previous':
+              console.log('[connect] executing previous');
               controls.previous();
               break;
             case 'mute-unmute':
+              console.log('[connect] executing mute-unmute');
               controls.muteUnmute();
               break;
             case 'seek':
+              console.log(`[connect] executing seek to ${msg.payload.seconds}`);
               controls.seekTo(msg.payload.seconds);
               break;
             case 'volume':
+              console.log(`[connect] executing volume to ${msg.payload.volume}`);
               controls.setVolume(msg.payload.volume);
               break;
-            // Note: The Pear API only supports cycling repeat modes (NONE → ONE → ALL → NONE)
-            // via 'peard:switch-repeat'. Absolute repeat modes (NONE/ONE/ALL) are not settable.
             case 'repeat':
+              console.log(`[connect] executing repeat`);
               controls.switchRepeat();
               break;
             case 'shuffle':
+              console.log(`[connect] executing shuffle`);
               controls.shuffle();
               break;
             case 'like':
+              console.log('[connect] executing like');
               controls.like();
               break;
             case 'dislike':
+              console.log('[connect] executing dislike');
               controls.dislike();
               break;
             case 'add-to-queue':
+              console.log(`[connect] executing add-to-queue`);
               controls.addSongToQueue(
                 msg.payload.videoId,
                 msg.payload.insertPosition ?? 'end',
               );
               break;
             case 'remove-from-queue':
+              console.log(`[connect] executing remove-from-queue`);
               controls.removeSongFromQueue(msg.payload.index);
               break;
             case 'move-in-queue':
+              console.log(`[connect] executing move-in-queue`);
               controls.moveSongInQueue(
                 msg.payload.fromIndex,
                 msg.payload.toIndex,
               );
               break;
             case 'set-queue-index':
+              console.log(`[connect] executing set-queue-index`);
               controls.setQueueIndex(msg.payload.index);
               break;
             case 'clear-queue':
+              console.log('[connect] executing clear-queue');
               controls.clearQueue();
               break;
             case 'search': {
               const query = msg.payload.query;
+              console.log(`[connect] executing search`);
               controls
                 .search(query)
                 .then((results) => {
@@ -381,6 +397,7 @@ export const backend = createBackend<
           return;
         }
 
+        console.log(`[connect] command ${msg.type} completed, broadcasting state`);
         broadcast({
           type: 'state',
           payload: playerStateToConnect(
