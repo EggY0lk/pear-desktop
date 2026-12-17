@@ -125,8 +125,14 @@ export const backend = createBackend<
     // --- UDP announce socket ---
     const dgramSocket = createDgramSocket('udp4');
     this.dgramSocket = dgramSocket;
+    let socketBound = false;
+
+    dgramSocket.on('error', (err) => {
+      console.error('[connect] announce socket error', err);
+    });
 
     const announce = () => {
+      if (!socketBound) return;
       const payload = JSON.stringify({
         type: 'connect-announce',
         version: PROTOCOL_VERSION,
@@ -143,6 +149,7 @@ export const backend = createBackend<
     };
 
     dgramSocket.on('listening', () => {
+      socketBound = true;
       try {
         dgramSocket.setBroadcast(true);
       } catch {
