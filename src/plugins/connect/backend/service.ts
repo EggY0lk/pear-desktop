@@ -287,84 +287,98 @@ export const backend = createBackend<
         }
 
         // mutating commands -> local player controls
-        switch (msg.type) {
-          case 'play':
-            controls.play();
-            break;
-          case 'pause':
-            controls.pause();
-            break;
-          case 'toggle-play':
-            controls.playPause();
-            break;
-          case 'next':
-            controls.next();
-            break;
-          case 'previous':
-            controls.previous();
-            break;
-          case 'mute-unmute':
-            controls.muteUnmute();
-            break;
-          case 'seek':
-            controls.seekTo(msg.payload.seconds);
-            break;
-          case 'volume':
-            controls.setVolume(msg.payload.volume);
-            break;
-          // Note: The Pear API only supports cycling repeat modes (NONE → ONE → ALL → NONE)
-          // via 'peard:switch-repeat'. Absolute repeat modes (NONE/ONE/ALL) are not settable.
-          case 'repeat':
-            controls.switchRepeat();
-            break;
-          case 'shuffle':
-            controls.shuffle();
-            break;
-          case 'like':
-            controls.like();
-            break;
-          case 'dislike':
-            controls.dislike();
-            break;
-          case 'add-to-queue':
-            controls.addSongToQueue(
-              msg.payload.videoId,
-              msg.payload.insertPosition ?? 'end',
-            );
-            break;
-          case 'remove-from-queue':
-            controls.removeSongFromQueue(msg.payload.index);
-            break;
-          case 'move-in-queue':
-            controls.moveSongInQueue(
-              msg.payload.fromIndex,
-              msg.payload.toIndex,
-            );
-            break;
-          case 'set-queue-index':
-            controls.setQueueIndex(msg.payload.index);
-            break;
-          case 'clear-queue':
-            controls.clearQueue();
-            break;
-          case 'search': {
-            const query = msg.payload.query;
-            controls
-              .search(query)
-              .then((results) => {
-                sendTo(ws, {
-                  type: 'search-results',
-                  payload: { id: envelopeId, results },
+        try {
+          switch (msg.type) {
+            case 'play':
+              controls.play();
+              break;
+            case 'pause':
+              controls.pause();
+              break;
+            case 'toggle-play':
+              controls.playPause();
+              break;
+            case 'next':
+              controls.next();
+              break;
+            case 'previous':
+              controls.previous();
+              break;
+            case 'mute-unmute':
+              controls.muteUnmute();
+              break;
+            case 'seek':
+              controls.seekTo(msg.payload.seconds);
+              break;
+            case 'volume':
+              controls.setVolume(msg.payload.volume);
+              break;
+            // Note: The Pear API only supports cycling repeat modes (NONE → ONE → ALL → NONE)
+            // via 'peard:switch-repeat'. Absolute repeat modes (NONE/ONE/ALL) are not settable.
+            case 'repeat':
+              controls.switchRepeat();
+              break;
+            case 'shuffle':
+              controls.shuffle();
+              break;
+            case 'like':
+              controls.like();
+              break;
+            case 'dislike':
+              controls.dislike();
+              break;
+            case 'add-to-queue':
+              controls.addSongToQueue(
+                msg.payload.videoId,
+                msg.payload.insertPosition ?? 'end',
+              );
+              break;
+            case 'remove-from-queue':
+              controls.removeSongFromQueue(msg.payload.index);
+              break;
+            case 'move-in-queue':
+              controls.moveSongInQueue(
+                msg.payload.fromIndex,
+                msg.payload.toIndex,
+              );
+              break;
+            case 'set-queue-index':
+              controls.setQueueIndex(msg.payload.index);
+              break;
+            case 'clear-queue':
+              controls.clearQueue();
+              break;
+            case 'search': {
+              const query = msg.payload.query;
+              controls
+                .search(query)
+                .then((results) => {
+                  sendTo(ws, {
+                    type: 'search-results',
+                    payload: { id: envelopeId, results },
+                  });
+                })
+                .catch(() => {
+                  sendTo(ws, {
+                    type: 'error',
+                    payload: { code: 'search_failed', message: 'Search failed' },
+                  });
                 });
-              })
-              .catch(() => {
-                sendTo(ws, {
-                  type: 'error',
-                  payload: { code: 'search_failed', message: 'Search failed' },
-                });
-              });
-            break;
+              break;
+            }
+            default:
+              break;
           }
+        } catch (err) {
+          console.error('[connect] command failed', msg.type, err);
+          sendTo(ws, {
+            type: 'error',
+            payload: {
+              code: 'command_failed',
+              message: err instanceof Error ? err.message : String(err),
+            },
+          });
+          return;
         }
 
         broadcast({
