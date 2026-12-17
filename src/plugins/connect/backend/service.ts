@@ -52,6 +52,14 @@ function broadcastTargets(): string[] {
 
 let deviceId: string | null = null;
 
+type ConnectedClient = {
+  clientId?: string;
+  clientName?: string;
+  clientVersion?: string;
+  isConnectClient: boolean;
+};
+const connectedClients = new Map<import('ws').WebSocket, ConnectedClient>();
+
 function stableDeviceId(): string {
   if (deviceId) return deviceId;
   deviceId =
@@ -171,8 +179,19 @@ export const backend = createBackend<
       }
     };
 
-    wss.on('connection', (ws) => {
+    wss.on('connection', (ws, request) => {
+      const protocol = request.headers['sec-websocket-protocol'] as string | undefined;
+      const origin = request.headers['origin'] as string | undefined;
+      const isConnectClient =
+        protocol?.split(',').map(p => p.trim()).includes('ytm-connect') ||
+        origin === 'morphe://ytm-connect';
+      connectedClients.set(ws, { isConnectClient });
       this.sockets?.add(ws);
+      if (isConnectClient) {
+        console.log('[connect] Morphe Connect client connected');
+      } else {
+        console.log('[connect] WebSocket client connected');
+      }
 
       sendTo(ws, {
         type: 'hello-ack',
@@ -229,6 +248,17 @@ export const backend = createBackend<
         const msg = result.message;
 
         if (msg.type === 'hello') {
+          const client = connectedClients.get(ws);
+          if (client) {
+            client.clientId = msg.payload.clientId;
+            client.clientName = msg.payload.clientName;
+            client.clientVersion = msg.payload.version;
+          }
+          console.log(
+            `[connect] Hello from ${client?.clientName ?? 'unknown'}${
+              client?.clientId ? ` (${client.clientId})` : ''
+            }`,
+          );
           sendTo(ws, {
             type: 'hello-ack',
             payload: {
@@ -350,6 +380,7 @@ export const backend = createBackend<
 
       ws.on('close', () => {
         this.sockets?.delete(ws);
+        connectedClients.delete(ws);
       });
     });
 
