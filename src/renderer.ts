@@ -79,14 +79,17 @@ async function onApiLoaded() {
       ?.click();
   });
   window.ipcRenderer.on('peard:play', (_) => {
-    api?.playVideo();
+    if (document.querySelector('video')?.paused) {
+      document.querySelector<HTMLElement>('ytmusic-play-button-renderer')?.click();
+    }
   });
   window.ipcRenderer.on('peard:pause', (_) => {
-    api?.pauseVideo();
+    if (!document.querySelector('video')?.paused) {
+      document.querySelector<HTMLElement>('ytmusic-play-button-renderer')?.click();
+    }
   });
   window.ipcRenderer.on('peard:toggle-play', (_) => {
-    if (api?.getPlayerState() === 2) api?.playVideo();
-    else api?.pauseVideo();
+    document.querySelector<HTMLElement>('ytmusic-play-button-renderer')?.click();
   });
   window.ipcRenderer.on('peard:seek-to', (_, t: number) => api!.seekTo(t));
   window.ipcRenderer.on('peard:seek-by', (_, t: number) => api!.seekBy(t));
