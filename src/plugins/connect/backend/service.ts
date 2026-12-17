@@ -1,6 +1,7 @@
 import { createSocket as createDgramSocket } from 'node:dgram';
 import { createServer as createHttpServer } from 'node:http';
 import { type AddressInfo } from 'node:net';
+import { networkInterfaces } from 'node:os';
 
 import { WebSocketServer } from 'ws';
 
@@ -31,6 +32,23 @@ const ANNOUNCE_INTERVAL_MS = 5_000;
 const ANNOUNCE_PORT = 47409;
 const ANNOUNCE_ADDRESS = '255.255.255.255';
 const PROTOCOL_VERSION = 1;
+
+function broadcastTargets(): string[] {
+  const targets = new Set<string>([ANNOUNCE_ADDRESS]);
+  for (const ifaces of Object.values(networkInterfaces())) {
+    for (const iface of ifaces ?? []) {
+      if (iface.family === 'IPv4' && !iface.internal && iface.netmask) {
+        const ip = iface.address.split('.').map(Number);
+        const mask = iface.netmask.split('.').map(Number);
+        const broadcast = ip
+          .map((octet, i) => octet | (~mask[i] & 0xff))
+          .join('.');
+        targets.add(broadcast);
+      }
+    }
+  }
+  return [...targets];
+}
 
 let deviceId: string | null = null;
 
@@ -109,10 +127,10 @@ export const backend = createBackend<
         port: config.port,
       });
       const buf = Buffer.from(payload, 'utf8');
-      try {
-        dgramSocket.send(buf, 0, buf.length, ANNOUNCE_PORT, ANNOUNCE_ADDRESS);
-      } catch (err) {
-        console.error('[connect] announce send failed', err);
+      for (const target of broadcastTargets()) {
+        dgramSocket.send(buf, 0, buf.length, ANNOUNCE_PORT, target, (err) => {
+          if (err) console.error('[connect] announce failed', target, err);
+        });
       }
     };
 
@@ -498,4 +516,4 @@ export const backend = createBackend<
   },
 });
 
-export { stableDeviceId };
+export { stableDeviceId, broadcastTargets };

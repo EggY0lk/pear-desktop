@@ -106,3 +106,59 @@ describe('ServerMessage', () => {
     assert.strictEqual(msg.payload.song?.videoId, 'v1');
   });
 });
+
+// --- broadcastTargets ---
+
+describe('broadcastTargets', () => {
+  it('includes the limited broadcast and directed broadcast per adapter', async () => {
+    const { createRequire } = await import('node:module');
+    const require = createRequire(import.meta.url);
+    const os = require('node:os');
+    const original = os.networkInterfaces;
+    os.networkInterfaces = () => ({
+      eth0: [
+        { family: 'IPv4', address: '192.168.0.42', netmask: '255.255.255.0', internal: false },
+        { family: 'IPv6', address: '::1', netmask: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', internal: false },
+      ],
+      'vEthernet (WSL)': [
+        { family: 'IPv4', address: '192.168.0.42', netmask: '255.255.252.0', internal: false },
+      ],
+      lo: [
+        { family: 'IPv4', address: '127.0.0.1', netmask: '255.0.0.0', internal: true },
+      ],
+    });
+    try {
+      // service is imported after patching node:os so it sees the mock
+      const { broadcastTargets } = await import('./service');
+      const targets = broadcastTargets();
+
+      assert.ok(targets.includes('255.255.255.255'));
+      assert.ok(targets.includes('192.168.0.255'), `/24 broadcast missing`);
+      assert.ok(targets.includes('192.168.3.255'), `/22 broadcast missing`);
+      assert.ok(!targets.includes('127.255.255.255'), 'internal adapter leaked');
+    } finally {
+      os.networkInterfaces = original;
+    }
+  });
+
+  it('deduplicates targets', async () => {
+    const { createRequire } = await import('node:module');
+    const require = createRequire(import.meta.url);
+    const os = require('node:os');
+    const original = os.networkInterfaces;
+    os.networkInterfaces = () => ({
+      eth0: [
+        { family: 'IPv4', address: '192.168.0.42', netmask: '255.255.255.0', internal: false },
+        { family: 'IPv4', address: '192.168.0.43', netmask: '255.255.255.0', internal: false },
+      ],
+    });
+    try {
+      const { broadcastTargets } = await import('./service');
+      const targets = broadcastTargets();
+      assert.strictEqual(new Set(targets).size, targets.length);
+      assert.ok(targets.includes('192.168.0.255'));
+    } finally {
+      os.networkInterfaces = original;
+    }
+  });
+});
