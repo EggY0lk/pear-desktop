@@ -50,6 +50,23 @@ function broadcastTargets(): string[] {
   return [...targets];
 }
 
+function getAnnounceHost(): string {
+  for (const ifaces of Object.values(networkInterfaces())) {
+    for (const iface of ifaces ?? []) {
+      if (
+        iface.family === 'IPv4' &&
+        !iface.internal &&
+        iface.address &&
+        !iface.address.startsWith('127.') &&
+        !iface.address.startsWith('169.254.')
+      ) {
+        return iface.address;
+      }
+    }
+  }
+  return '';
+}
+
 let deviceId: string | null = null;
 
 type ConnectedClient = {
@@ -139,6 +156,7 @@ export const backend = createBackend<
         deviceId: stableDeviceId(),
         name: config.deviceName || 'Pear Desktop',
         port: config.port,
+        host: getAnnounceHost(),
       });
       const buf = Buffer.from(payload, 'utf8');
       for (const target of broadcastTargets()) {
