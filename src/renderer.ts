@@ -475,8 +475,6 @@ const main = async () => {
 };
 
 const initPlaybackControls = () => {
-  const video = document.querySelector('video');
-
   window.ipcRenderer.on('peard:previous-video', () => {
     document
       .querySelector<HTMLElement>('.previous-button.ytmusic-player-bar')
@@ -486,16 +484,19 @@ const initPlaybackControls = () => {
     document.querySelector<HTMLElement>('.next-button.ytmusic-player-bar')?.click();
   });
   window.ipcRenderer.on('peard:play', (_) => {
+    const video = document.querySelector('video');
     if (video?.paused) {
       video.play();
     }
   });
   window.ipcRenderer.on('peard:pause', (_) => {
+    const video = document.querySelector('video');
     if (!video?.paused) {
       video?.pause();
     }
   });
   window.ipcRenderer.on('peard:toggle-play', (_) => {
+    const video = document.querySelector('video');
     if (video?.paused) {
       video.play();
     } else {
@@ -503,9 +504,11 @@ const initPlaybackControls = () => {
     }
   });
   window.ipcRenderer.on('peard:seek-to', (_, t: number) => {
+    const video = document.querySelector('video');
     video!.currentTime = t;
   });
   window.ipcRenderer.on('peard:seek-by', (_, t: number) => {
+    const video = document.querySelector('video');
     video!.currentTime += t;
   });
 
