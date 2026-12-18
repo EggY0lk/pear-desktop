@@ -72,44 +72,6 @@ async function onApiLoaded() {
       window.dispatchEvent(new Event('resize')),
     );
 
-  window.ipcRenderer.on('peard:previous-video', () => {
-    document
-      .querySelector<HTMLElement>('.previous-button.ytmusic-player-bar')
-      ?.click();
-  });
-  window.ipcRenderer.on('peard:next-video', () => {
-    document
-      .querySelector<HTMLElement>('.next-button.ytmusic-player-bar')
-      ?.click();
-  });
-  window.ipcRenderer.on('peard:play', (_) => {
-    const video = document.querySelector('video');
-    if (video?.paused) {
-      video.play();
-    }
-  });
-  window.ipcRenderer.on('peard:pause', (_) => {
-    const video = document.querySelector('video');
-    if (!video?.paused) {
-      video?.pause();
-    }
-  });
-  window.ipcRenderer.on('peard:toggle-play', (_) => {
-    const video = document.querySelector('video');
-    if (video?.paused) {
-      video.play();
-    } else {
-      video?.pause();
-    }
-  });
-  window.ipcRenderer.on('peard:seek-to', (_, t: number) => {
-    const video = document.querySelector('video');
-    video!.currentTime = t;
-  });
-  window.ipcRenderer.on('peard:seek-by', (_, t: number) => {
-    const video = document.querySelector('video');
-    video!.currentTime += t;
-  });
   window.ipcRenderer.on('peard:shuffle', () => {
     document
       .querySelector<HTMLElement & { queue: { shuffle: () => void } }>(
@@ -330,8 +292,6 @@ async function onApiLoaded() {
   );
 
   const video = document.querySelector('video')!;
-  setupTimeChangedListener();
-  setupSeekedListener();
   const audioContext = new AudioContext();
   const audioSource = audioContext.createMediaElementSource(video);
   audioSource.connect(audioContext.destination);
@@ -514,6 +474,45 @@ const main = async () => {
   }
 };
 
+const initPlaybackControls = () => {
+  const video = document.querySelector('video');
+
+  window.ipcRenderer.on('peard:previous-video', () => {
+    document
+      .querySelector<HTMLElement>('.previous-button.ytmusic-player-bar')
+      ?.click();
+  });
+  window.ipcRenderer.on('peard:next-video', () => {
+    document.querySelector<HTMLElement>('.next-button.ytmusic-player-bar')?.click();
+  });
+  window.ipcRenderer.on('peard:play', (_) => {
+    if (video?.paused) {
+      video.play();
+    }
+  });
+  window.ipcRenderer.on('peard:pause', (_) => {
+    if (!video?.paused) {
+      video?.pause();
+    }
+  });
+  window.ipcRenderer.on('peard:toggle-play', (_) => {
+    if (video?.paused) {
+      video.play();
+    } else {
+      video?.pause();
+    }
+  });
+  window.ipcRenderer.on('peard:seek-to', (_, t: number) => {
+    video!.currentTime = t;
+  });
+  window.ipcRenderer.on('peard:seek-by', (_, t: number) => {
+    video!.currentTime += t;
+  });
+
+  setupTimeChangedListener();
+  setupSeekedListener();
+};
+
 const initObserver = async () => {
   // check document.documentElement is ready
   await new Promise<void>((resolve) => {
@@ -525,6 +524,8 @@ const initObserver = async () => {
       resolve();
     }
   });
+
+  initPlaybackControls();
 
   const observer = new MutationObserver(() => {
     const playerApi = document.querySelector<Element & MusicPlayer>(
