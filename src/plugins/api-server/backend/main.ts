@@ -13,6 +13,7 @@ import { APPLICATION_NAME } from '@/i18n';
 import { registerCallback } from '@/providers/song-info';
 import { createBackend } from '@/utils';
 
+import { startAnnounce, stopAnnounce } from './announce';
 import { API_VERSION } from './api-version';
 import { registerAuth, registerControl, registerWebsocket } from './routes';
 import { JWTPayloadSchema } from './scheme';
@@ -56,9 +57,14 @@ export const backend = createBackend<BackendType, APIServerConfig>({
     );
 
     this.run(config);
+
+    if (config.enabled) {
+      startAnnounce(config);
+    }
   },
   stop() {
     this.end();
+    stopAnnounce();
   },
   onConfigChange(config) {
     const old = this.oldConfig;
@@ -70,12 +76,16 @@ export const backend = createBackend<BackendType, APIServerConfig>({
       old?.keyPath === config.keyPath
     ) {
       this.oldConfig = config;
-      return;
+    } else {
+      this.end();
+      this.run(config);
+      this.oldConfig = config;
     }
 
-    this.end();
-    this.run(config);
-    this.oldConfig = config;
+    stopAnnounce();
+    if (config.enabled) {
+      startAnnounce(config);
+    }
   },
 
   // Custom
