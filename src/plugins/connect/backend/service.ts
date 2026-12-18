@@ -50,7 +50,8 @@ function broadcastTargets(): string[] {
   return [...targets];
 }
 
-function getAnnounceHost(): string {
+function getAnnounceHosts(): string[] {
+  const hosts = new Set<string>();
   for (const ifaces of Object.values(networkInterfaces())) {
     for (const iface of ifaces ?? []) {
       if (
@@ -60,11 +61,11 @@ function getAnnounceHost(): string {
         !iface.address.startsWith('127.') &&
         !iface.address.startsWith('169.254.')
       ) {
-        return iface.address;
+        hosts.add(iface.address);
       }
     }
   }
-  return '';
+  return [...hosts];
 }
 
 let deviceId: string | null = null;
@@ -150,13 +151,15 @@ export const backend = createBackend<
 
     const announce = () => {
       if (!socketBound) return;
+      const hosts = getAnnounceHosts();
       const payload = JSON.stringify({
         type: 'connect-announce',
         version: PROTOCOL_VERSION,
         deviceId: stableDeviceId(),
         name: config.deviceName || 'Pear Desktop',
         port: config.port,
-        host: getAnnounceHost(),
+        host: hosts[0] ?? '',
+        hosts,
       });
       const buf = Buffer.from(payload, 'utf8');
       for (const target of broadcastTargets()) {
