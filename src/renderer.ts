@@ -18,7 +18,11 @@ import {
   loadAllRendererPlugins,
 } from './loader/renderer';
 import { startingPages } from './providers/extracted-data';
-import { setupSongInfo } from './providers/song-info-front';
+import {
+  setupSeekedListener,
+  setupSongInfo,
+  setupTimeChangedListener,
+} from './providers/song-info-front';
 
 import type { MusicPlayer } from '@/types/music-player';
 import type { MusicPlayerAppElement } from '@/types/music-player-app-element';
@@ -79,20 +83,33 @@ async function onApiLoaded() {
       ?.click();
   });
   window.ipcRenderer.on('peard:play', (_) => {
-    if (document.querySelector('video')?.paused) {
-      document.querySelector<HTMLElement>('ytmusic-play-button-renderer')?.click();
+    const video = document.querySelector('video');
+    if (video?.paused) {
+      video.play();
     }
   });
   window.ipcRenderer.on('peard:pause', (_) => {
-    if (!document.querySelector('video')?.paused) {
-      document.querySelector<HTMLElement>('ytmusic-play-button-renderer')?.click();
+    const video = document.querySelector('video');
+    if (!video?.paused) {
+      video?.pause();
     }
   });
   window.ipcRenderer.on('peard:toggle-play', (_) => {
-    document.querySelector<HTMLElement>('ytmusic-play-button-renderer')?.click();
+    const video = document.querySelector('video');
+    if (video?.paused) {
+      video.play();
+    } else {
+      video?.pause();
+    }
   });
-  window.ipcRenderer.on('peard:seek-to', (_, t: number) => api!.seekTo(t));
-  window.ipcRenderer.on('peard:seek-by', (_, t: number) => api!.seekBy(t));
+  window.ipcRenderer.on('peard:seek-to', (_, t: number) => {
+    const video = document.querySelector('video');
+    video!.currentTime = t;
+  });
+  window.ipcRenderer.on('peard:seek-by', (_, t: number) => {
+    const video = document.querySelector('video');
+    video!.currentTime += t;
+  });
   window.ipcRenderer.on('peard:shuffle', () => {
     document
       .querySelector<HTMLElement & { queue: { shuffle: () => void } }>(
@@ -313,6 +330,8 @@ async function onApiLoaded() {
   );
 
   const video = document.querySelector('video')!;
+  setupTimeChangedListener();
+  setupSeekedListener();
   const audioContext = new AudioContext();
   const audioSource = audioContext.createMediaElementSource(video);
   audioSource.connect(audioContext.destination);
