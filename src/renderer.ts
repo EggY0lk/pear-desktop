@@ -474,6 +474,16 @@ const main = async () => {
   }
 };
 
+const getPlayPauseButton = () => {
+  const playerBar = document.querySelector<HTMLElement>('ytmusic-player-bar');
+  if (!playerBar) return null;
+  return (
+    playerBar.querySelector<HTMLElement>(
+      '.ytmusic-play-pause-button, .play-pause-button, button[aria-label="Play"], button[aria-label="Pause"], .play-button'
+    ) ?? null
+  );
+};
+
 const initPlaybackControls = () => {
   window.ipcRenderer.on('peard:previous-video', () => {
     document
@@ -487,13 +497,19 @@ const initPlaybackControls = () => {
     const video = document.querySelector('video');
     if (video?.paused) {
       video.play();
+      return;
     }
+    const btn = getPlayPauseButton();
+    btn?.click();
   });
   window.ipcRenderer.on('peard:pause', (_) => {
     const video = document.querySelector('video');
     if (!video?.paused) {
       video?.pause();
+      return;
     }
+    const btn = getPlayPauseButton();
+    btn?.click();
   });
   window.ipcRenderer.on('peard:toggle-play', (_) => {
     const video = document.querySelector('video');
@@ -502,6 +518,8 @@ const initPlaybackControls = () => {
     } else {
       video?.pause();
     }
+    const btn = getPlayPauseButton();
+    btn?.click();
   });
   window.ipcRenderer.on('peard:seek-to', (_, t: number) => {
     const video = document.querySelector('video');
